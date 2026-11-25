@@ -1,0 +1,403 @@
+
+/* ================================
+   QUESTION COLLECTION PAGE
+================================ */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body.questions-page {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: #f1f5f3;
+    color: #172521;
+    min-height: 100vh;
+}
+
+/* Header */
+
+.question-header {
+    background-color: #09604e;
+    color: #ffffff;
+    width: 100%;
+}
+
+.header-container {
+    max-width: 892px;
+    min-height: 85px;
+    margin: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.brand h1 {
+    font-size: 21px;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.brand p {
+    font-size: 13px;
+    color: #d5e8e2;
+}
+
+.home-button {
+    background-color: #247967;
+    color: white;
+    text-decoration: none;
+    padding: 9px 17px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.home-button:hover {
+    background-color: #318b78;
+}
+
+/* Main Container */
+
+.question-container {
+    max-width: 892px;
+    margin: 39px auto;
+}
+
+/* Page Introduction */
+
+.page-intro {
+    margin-bottom: 29px;
+}
+
+.page-intro h2 {
+    font-size: 29px;
+    font-weight: 700;
+    margin-bottom: 12px;
+}
+
+.page-intro p {
+    color: #64746e;
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+/* Form Card */
+
+.form-card {
+    background-color: #ffffff;
+    border: 1px solid #d9e2de;
+    border-radius: 15px;
+    padding: 29px 27px 27px;
+    margin-bottom: 46px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.form-group label {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 9px;
+}
+
+.form-group label span {
+    color: #687770;
+    font-weight: 400;
+}
+
+.form-group textarea,
+.form-group input[type="text"],
+.form-group select {
+    width: 100%;
+    border: 1px solid #cbd8d2;
+    border-radius: 11px;
+    padding: 13px 14px;
+    font-size: 15px;
+    font-family: inherit;
+    color: #26342f;
+    background-color: #ffffff;
+    outline: none;
+}
+
+.form-group textarea {
+    min-height: 108px;
+    resize: vertical;
+    margin-bottom: 29px;
+}
+
+.form-group textarea::placeholder,
+.form-group input::placeholder {
+    color: #96a59e;
+}
+
+.form-group textarea:focus,
+.form-group input:focus,
+.form-group select:focus {
+    border-color: #09604e;
+}
+
+/* Two-column Layout */
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 24px;
+    row-gap: 23px;
+}
+
+.form-group input[type="file"] {
+    width: 100%;
+    min-height: 56px;
+    padding: 9px 10px;
+    border: 1px dashed #bdcec6;
+    border-radius: 10px;
+    background-color: #fafcfb;
+    font-size: 13px;
+    color: #64746e;
+}
+
+.form-group input[type="file"]::file-selector-button {
+    background-color: #e2f1ec;
+    color: #075747;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-right: 10px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.form-group small {
+    font-size: 12px;
+    color: #687770;
+    margin-top: 7px;
+}
+
+/* Submit Button */
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 28px;
+}
+
+.form-actions button {
+    background-color: #09604e;
+    color: #ffffff;
+    border: none;
+    border-radius: 11px;
+    padding: 15px 28px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.form-actions button:hover {
+    background-color: #08745c;
+}
+
+/* Collected Questions */
+
+.collected-section {
+    width: 100%;
+}
+
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.section-heading h2 {
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.section-heading span {
+    color: #687770;
+    font-size: 13px;
+}
+
+.question-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* Individual Question Card */
+
+.question-card {
+    background-color: #ffffff;
+    border: 1px solid #d9e2de;
+    border-left: 4px solid #09604e;
+    border-radius: 12px;
+    padding: 21px 20px;
+}
+
+.question-card h3 {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 13px;
+    line-height: 1.5;
+}
+
+.question-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.category-tag,
+.status-tag {
+    display: inline-block;
+    padding: 5px 11px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.category-tag {
+    background-color: #e3f1ed;
+    color: #075747;
+}
+
+.source-text {
+    font-size: 13px;
+    color: #687770;
+}
+
+.status-pending {
+    background-color: #fff2d9;
+    color: #986000;
+}
+
+.status-approved {
+    background-color: #def2e4;
+    color: #176c36;
+}
+
+.status-rejected {
+    background-color: #fce5e5;
+    color: #a12b2b;
+}
+
+.attachment-info {
+    font-size: 12px;
+    color: #687770;
+    margin-top: 10px;
+}
+
+.empty-message {
+    background: #ffffff;
+    padding: 22px;
+    border-radius: 12px;
+    color: #687770;
+}
+
+/* Responsive Design */
+
+@media (max-width: 950px) {
+    .header-container,
+    .question-container {
+        width: calc(100% - 40px);
+    }
+}
+
+@media (max-width: 600px) {
+    .header-container {
+        min-height: 80px;
+    }
+
+    .brand h1 {
+        font-size: 18px;
+    }
+
+    .brand p {
+        font-size: 11px;
+    }
+
+    .question-container {
+        margin-top: 28px;
+    }
+
+    .page-intro h2 {
+        font-size: 25px;
+    }
+
+    .form-card {
+        padding: 20px 16px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+        row-gap: 20px;
+    }
+
+    .section-heading h2 {
+        font-size: 18px;
+    }
+
+    .form-actions button {
+        width: 100%;
+    }
+}
+
+/* =================================
+   HUMAN EXPERT REVIEW BUTTONS
+================================= */
+
+.review-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.review-actions form {
+    margin: 0;
+}
+
+.approve-button,
+.reject-button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.approve-button {
+    background-color: #17794D;
+    color: white;
+}
+
+.reject-button {
+    background-color: #FCE8E8;
+    color: #B42318;
+}
+
+.approve-button:hover {
+    background-color: #105C3A;
+}
+
+.reject-button:hover {
+    background-color: #F8D0D0;
+}
+
+.review-approved {
+    color: #17794D;
+    font-weight: 600;
+    margin-top: 15px;
+}
+
+.review-rejected {
+    color: #B42318;
+    font-weight: 600;
+    margin-top: 15px;
+}

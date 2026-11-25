@@ -1,0 +1,107 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Dashboard | AI Atlas India</title>
+
+    <link rel="stylesheet" href="/static/questions.css">
+</head>
+
+<body class="questions-page">
+
+    <!-- Header -->
+    <header class="question-header">
+        <div class="header-container">
+
+            <div class="brand">
+                <h1>AI Atlas India</h1>
+                <p>Admin Dashboard</p>
+            </div>
+
+            <a href="/questions" class="home-button">
+                Questions
+            </a>
+
+        </div>
+    </header>
+
+    <main class="question-container">
+
+        <!-- Dashboard Introduction -->
+        <section class="page-intro">
+
+            <h2>Admin Dashboard</h2>
+
+            <p>
+                Monitor collected questions, AI processing
+                and human expert reviews.
+            </p>
+
+        </section>
+
+        <!-- Statistics -->
+        <section class="dashboard-stats">
+
+            <div class="stat-card">
+                <h3>Total Questions</h3>
+                <p>{{ stats.total }}</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>AI Processed</h3>
+                <p>{{ stats.processed }}</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Pending Reviews</h3>
+                <p>{{ stats.pending }}</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Approved</h3>
+                <p>{{ stats.approved }}</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Rejected</h3>
+                <p>{{ stats.rejected }}</p>
+            </div>
+
+        </section>
+
+        <!-- Dashboard Navigation -->
+        <section class="collected-section">
+
+            <div class="section-heading">
+                <h2>Content Management</h2>
+            </div>
+
+            <div class="question-list">
+
+                <article class="question-card">
+
+                    <h3>Question Collection</h3>
+
+                    <p>
+                        View collected questions, AI summaries
+                        and generated answer drafts.
+                    </p>
+
+                    <a href="/questions" class="home-button">
+                        View Questions
+                    </a>
+
+                </article>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

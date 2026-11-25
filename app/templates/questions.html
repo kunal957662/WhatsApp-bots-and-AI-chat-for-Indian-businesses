@@ -1,0 +1,346 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Question Collection | AI Atlas India</title>
+
+    <link rel="stylesheet" href="/static/questions.css">
+</head>
+
+<body class="questions-page">
+
+    <!-- Header -->
+    <header class="question-header">
+        <div class="header-container">
+            <div class="brand">
+                <h1>AI Atlas India</h1>
+                <p>WhatsApp Bots & AI Chat for Indian Businesses</p>
+            </div>
+
+            <a href="/" class="home-button">Home</a>
+        </div>
+    </header>
+
+    <main class="question-container">
+
+        <!-- Page Introduction -->
+        <section class="page-intro">
+            <h2>Question collection</h2>
+            <p>
+                Collect questions that Indian businesses ask about
+                WhatsApp AI chatbots.
+            </p>
+        </section>
+
+        <!-- Question Submission Form -->
+        <section class="form-card">
+
+            <form action="/questions/add"
+                  method="POST"
+                  enctype="multipart/form-data">
+
+                <div class="form-group full-width">
+
+                    <label for="question">Question</label>
+
+                    <textarea
+                        id="question"
+                        name="question"
+                        placeholder="Example: What is the chatbot cost in India?"
+                        required
+                    ></textarea>
+
+                    <!-- Voice Input -->
+                    <div class="voice-controls">
+
+                        <button type="button" id="start-recording">
+                            🎤 Start Speaking
+                        </button>
+
+                        <span id="voice-status">
+                            Click to speak your question
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <div class="form-grid">
+
+                    <div class="form-group">
+
+                        <label for="category">Category</label>
+
+                        <select id="category" name="category" required>
+
+                            <option value="Small Business">Small Business</option>
+                            <option value="Pricing">Pricing</option>
+                            <option value="Setup">Setup</option>
+                            <option value="Integrations">Integrations</option>
+                            <option value="Customer Support">Customer Support</option>
+                            <option value="Other">Other</option>
+
+                        </select>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="source">Source</label>
+
+                        <input
+                            type="text"
+                            id="source"
+                            name="source"
+                            placeholder="Example: Manual"
+                            required
+                        >
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="product_image">
+                            Product defect image <span>(optional)</span>
+                        </label>
+
+                        <input
+                            type="file"
+                            id="product_image"
+                            name="product_image"
+                            accept=".png,.jpg,.jpeg,.webp"
+                        >
+
+                        <small>PNG, JPG or WebP. Maximum 5 MB.</small>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="bill_pdf">
+                            Bill / invoice PDF <span>(optional)</span>
+                        </label>
+
+                        <input
+                            type="file"
+                            id="bill_pdf"
+                            name="bill_pdf"
+                            accept=".pdf"
+                        >
+
+                        <small>PDF only. Maximum 10 MB.</small>
+
+                    </div>
+
+                </div>
+
+                <div class="form-actions">
+
+                    <button type="submit">Save question</button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+        <!-- Collected Questions -->
+        <section class="collected-section">
+
+            <div class="section-heading">
+
+                <h2>Collected questions</h2>
+
+                <span>{{ questions|length }} total</span>
+
+            </div>
+
+            {% if questions %}
+
+                <div class="question-list">
+
+                    {% for item in questions %}
+
+                        <article class="question-card">
+
+                            <!-- Original Question -->
+                            <h3>{{ item.question }}</h3>
+
+                            <!-- Question Information -->
+                            <div class="question-meta">
+
+                                <span class="category-tag">
+                                    {{ item.category or "Unclassified" }}
+                                </span>
+
+                                <span class="source-text">
+                                    Source: {{ item.source or "Unknown" }}
+                                </span>
+
+                                <span class="status-tag status-{{ item.status }}">
+                                    {{ item.status|capitalize }}
+                                </span>
+
+                            </div>
+
+                            <!-- Original Source Link -->
+                            {% if item.source_url %}
+
+                                <p class="source-link">
+                                    <strong>Original source:</strong>
+
+                                    <a href="{{ item.source_url }}"
+                                       target="_blank"
+                                       rel="noopener noreferrer">
+                                        View original discussion
+                                    </a>
+
+                                </p>
+
+                            {% endif %}
+
+                            <!-- AI Generated Results -->
+                            {% if item.ai_processed_at %}
+
+                                <div class="ai-results">
+
+                                    <h4>AI Analysis</h4>
+
+                                    <div class="ai-category">
+
+                                        <strong>AI Category:</strong>
+
+                                        <span class="category-tag">
+                                            {{ item.category or "Other" }}
+                                        </span>
+
+                                    </div>
+
+                                    <div class="ai-summary">
+
+                                        <h5>AI Summary</h5>
+
+                                        <p>{{ item.ai_summary }}</p>
+
+                                    </div>
+
+                                    <div class="ai-draft">
+
+                                        <h5>AI Draft Answer</h5>
+
+                                        <p>{{ item.ai_draft }}</p>
+
+                                    </div>
+
+                                    <p class="ai-review-note">
+                                        AI-generated draft — requires
+                                        human expert review before publishing.
+                                    </p>
+                                          
+<!-- Human Expert Review Buttons -->
+{% if item.ai_processed_at and item.status == "pending" %}
+
+    <div class="review-actions">
+
+        <form
+            action="/questions/{{ item.id }}/review"
+            method="POST"
+        >
+            <input
+                type="hidden"
+                name="status"
+                value="approved"
+            >
+
+            <button type="submit" class="approve-button">
+                ✓ Approve
+            </button>
+        </form>
+
+        <form
+            action="/questions/{{ item.id }}/review"
+            method="POST"
+        >
+            <input
+                type="hidden"
+                name="status"
+                value="rejected"
+            >
+
+            <button type="submit" class="reject-button">
+                ✕ Reject
+            </button>
+        </form>
+
+    </div>
+
+{% elif item.status == "approved" %}
+
+    <p class="review-approved">
+        ✓ Approved by reviewer
+    </p>
+
+{% elif item.status == "rejected" %}
+
+    <p class="review-rejected">
+        ✕ Rejected by reviewer
+    </p>
+
+{% endif %}
+
+                                </div>
+
+                            {% else %}
+
+                                <div class="ai-pending">
+
+                                    <p>
+                                        AI processing pending.
+                                    </p>
+
+                                </div>
+
+                            {% endif %}
+
+                            <!-- Uploaded Attachments -->
+                            {% if item.image_path %}
+
+                                <p class="attachment-info">
+                                    Product image uploaded successfully.
+                                </p>
+
+                            {% endif %}
+
+                            {% if item.bill_pdf_path %}
+
+                                <p class="attachment-info">
+                                    Invoice PDF uploaded successfully.
+                                </p>
+
+                            {% endif %}
+
+                        </article>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <p class="empty-message">
+                    No questions collected yet.
+                </p>
+
+            {% endif %}
+
+        </section>
+
+    </main>
+
+    <script src="/static/script.js"></script>
+
+</body>
+</html>
