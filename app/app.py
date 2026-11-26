@@ -1,9 +1,16 @@
 
 import os
-import sqlite3
+import uuid
 from pathlib import Path
 
-from fastapi import FastAPI, Request, Form, UploadFile, File, HTTPException
+from fastapi import (
+    FastAPI,
+    Request,
+    Form,
+    UploadFile,
+    File,
+    HTTPException
+)
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -22,11 +29,17 @@ from app.database import (
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = BASE_DIR.parent
 
-UPLOAD_DIR = PROJECT_DIR / "uploads"
-UPLOAD_DIR.mkdir(exist_ok=True)
+# Vercel application directory is read-only.
+# Use /tmp for temporary uploads on Vercel.
+if os.getenv("VERCEL") == "1":
+    UPLOAD_DIR = Path("/tmp/uploads")
+else:
+    UPLOAD_DIR = PROJECT_DIR / "uploads"
 
-MAX_IMAGE_SIZE = 5 * 1024 * 1024       # 5 MB
-MAX_PDF_SIZE = 10 * 1024 * 1024        # 10 MB
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+MAX_IMAGE_SIZE = 5 * 1024 * 1024
+MAX_PDF_SIZE = 10 * 1024 * 1024
 
 
 # ==========================================
@@ -38,6 +51,11 @@ app = FastAPI(
     description="AI Atlas India Question Collection Platform",
     version="1.0.0"
 )
+
+
+# ==========================================
+# STATIC FILES
+# ==========================================
 
 app.mount(
     "/static",
@@ -56,8 +74,31 @@ templates = Jinja2Templates(
 
 @app.on_event("startup")
 async def startup_event():
+
     create_table()
-    UPLOAD_DIR.mkdir(exist_ok=True)
+
+    UPLOAD_DIR.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+
+# ==========================================
+# UPLOAD FILE CLEANUP
+# ==========================================
+
+def delete_uploaded_file(file_path):
+
+    if not file_path:
+        return
+
+    path = Path(file_path)
+
+    if not path.is_absolute():
+        path = PROJECT_DIR / path
+
+    if path.exists() and path.is_file():
+        path.unlink()
 
 
 # ==========================================
@@ -104,7 +145,8 @@ async def save_upload(upload: UploadFile, file_type: str):
         )
 
     max_size = (
-        MAX_IMAGE_SIZE if file_type == "image"
+        MAX_IMAGE_SIZE
+        if file_type == "image"
         else MAX_PDF_SIZE
     )
 
@@ -116,8 +158,12 @@ async def save_upload(upload: UploadFile, file_type: str):
             detail=f"{file_type.capitalize()} file is too large."
         )
 
-    # Basic file signature validation
+    # ======================================
+    # FILE SIGNATURE VALIDATION
+    # ======================================
+
     if file_type == "pdf":
+
         if not file_content.startswith(b"%PDF-"):
             raise HTTPException(
                 status_code=400,
@@ -148,14 +194,21 @@ async def save_upload(upload: UploadFile, file_type: str):
                 detail="Invalid WebP image."
             )
 
-    # Generate a safe, unique filename
-    import uuid
+    # ======================================
+    # SAVE FILE
+    # ======================================
 
     safe_filename = f"{uuid.uuid4().hex}{extension}"
+
     file_path = UPLOAD_DIR / safe_filename
 
     with open(file_path, "wb") as file:
         file.write(file_content)
+
+    # Preserve the existing local path format.
+    # On Vercel, save the absolute temporary path.
+    if os.getenv("VERCEL") == "1":
+        return str(file_path)
 
     return str(file_path.relative_to(PROJECT_DIR))
 
@@ -288,25 +341,21 @@ async def add_new_question(
 
         if saved_id is None:
 
-            # Remove newly uploaded files if question already exists
-            for relative_path in (image_path, bill_pdf_path):
-                if relative_path:
-                    file_path = PROJECT_DIR / relative_path
-                    if file_path.exists():
-                        file_path.unlink()
-
             raise HTTPException(
                 status_code=409,
                 detail="This question already exists."
             )
 
     except Exception:
-        # Clean up uploaded files if saving fails
-        for relative_path in (image_path, bill_pdf_path):
-            if relative_path:
-                file_path = PROJECT_DIR / relative_path
-                if file_path.exists():
-                    file_path.unlink()
+
+        # Remove newly uploaded files if database saving fails.
+        for uploaded_path in (image_path, bill_pdf_path):
+
+            try:
+                delete_uploaded_file(uploaded_path)
+            except OSError:
+                pass
+
         raise
 
     return {

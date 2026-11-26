@@ -1,14 +1,37 @@
 
+import os
 import sqlite3
+from pathlib import Path
 
-DATABASE_NAME = "questions.db"
 
+# ==========================================
+# DATABASE CONFIGURATION
+# ==========================================
+
+BASE_DIR = Path(__file__).resolve().parent
+PROJECT_DIR = BASE_DIR.parent
+
+if os.getenv("VERCEL") == "1":
+    DATABASE_NAME = "/tmp/questions.db"
+else:
+    DATABASE_NAME = str(PROJECT_DIR / "questions.db")
+
+
+# ==========================================
+# DATABASE CONNECTION
+# ==========================================
 
 def get_connection():
+
     conn = sqlite3.connect(DATABASE_NAME)
     conn.row_factory = sqlite3.Row
+
     return conn
 
+
+# ==========================================
+# CREATE DATABASE TABLE
+# ==========================================
 
 def create_table():
 
@@ -64,6 +87,10 @@ def create_table():
         """)
 
 
+# ==========================================
+# ADD QUESTION
+# ==========================================
+
 def add_question(
     question,
     category,
@@ -98,6 +125,10 @@ def add_question(
         return cursor.lastrowid if cursor.rowcount else None
 
 
+# ==========================================
+# GET ALL QUESTIONS
+# ==========================================
+
 def get_all_questions():
 
     with get_connection() as conn:
@@ -110,9 +141,17 @@ def get_all_questions():
         return [dict(row) for row in rows]
 
 
+# ==========================================
+# UPDATE QUESTION STATUS
+# ==========================================
+
 def update_question_status(question_id, status):
 
-    allowed_statuses = ["pending", "approved", "rejected"]
+    allowed_statuses = [
+        "pending",
+        "approved",
+        "rejected"
+    ]
 
     if status not in allowed_statuses:
         raise ValueError("Invalid question status")
@@ -125,6 +164,10 @@ def update_question_status(question_id, status):
             WHERE id = ?
         """, (status, question_id))
 
+
+# ==========================================
+# UPDATE AI PROCESSING DATA
+# ==========================================
 
 def update_question_ai_data(
     question_id,
