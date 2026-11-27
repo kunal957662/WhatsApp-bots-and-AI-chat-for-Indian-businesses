@@ -14,7 +14,7 @@ from fastapi import (
 
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 
 from app.database import (
     create_table,
@@ -40,6 +40,8 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 MAX_IMAGE_SIZE = 5 * 1024 * 1024
 MAX_PDF_SIZE = 10 * 1024 * 1024
+
+SITE_URL = "https://whatsapp.aiatlasindia.com"
 
 
 # ==========================================
@@ -80,6 +82,30 @@ async def startup_event():
     UPLOAD_DIR.mkdir(
         parents=True,
         exist_ok=True
+    )
+
+
+# ==========================================
+# XML SITEMAP
+# ==========================================
+
+@app.get("/sitemap.xml", include_in_schema=False)
+def sitemap():
+
+    xml_content = f"""<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+    <url>
+        <loc>{SITE_URL}/</loc>
+    </url>
+    <url>
+        <loc>{SITE_URL}/questions</loc>
+    </url>
+</urlset>
+"""
+
+    return Response(
+        content=xml_content,
+        media_type="application/xml"
     )
 
 
@@ -337,7 +363,6 @@ async def add_new_question(
 
     try:
 
-        # Save image
         if product_image and product_image.filename:
 
             image_path = await save_upload(
@@ -345,7 +370,6 @@ async def add_new_question(
                 "image"
             )
 
-        # Save PDF
         if bill_pdf and bill_pdf.filename:
 
             bill_pdf_path = await save_upload(
@@ -353,7 +377,6 @@ async def add_new_question(
                 "pdf"
             )
 
-        # Insert question into database
         saved_id = add_question(
             question=question,
             category=category,
@@ -363,7 +386,6 @@ async def add_new_question(
             source_url=None
         )
 
-        # Check duplicate question
         if saved_id is None:
 
             raise HTTPException(
@@ -373,7 +395,6 @@ async def add_new_question(
 
     except Exception:
 
-        # Remove files if database saving fails
         for uploaded_path in (
             image_path,
             bill_pdf_path
