@@ -1,0 +1,39 @@
+﻿<style>
+.project-nav {
+    background: #E4EDF2;
+    border-bottom: 1px solid #C5D1DB;
+    padding: 12px 24px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 28px;
+    flex-wrap: wrap;
+    font-family: Arial, sans-serif;
+}
+
+.project-nav a {
+    color: #0F1B2D;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 8px 12px;
+}
+
+.project-nav a:hover {
+    color: #C9361A;
+    text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+    .project-nav {
+        gap: 8px;
+        padding: 10px;
+    }
+}
+</style>
+
+<nav class="project-nav" aria-label="Project navigation">
+    <a href="/">Home</a>
+    <a href="/questions">Questions</a>
+    <a href="/dashboard">Dashboard</a>
+</nav>

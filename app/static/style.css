@@ -1,4 +1,8 @@
 
+/* ==========================================
+   GLOBAL RESET
+========================================== */
+
 * {
     margin: 0;
     padding: 0;
@@ -7,48 +11,90 @@
 
 html {
     scroll-behavior: smooth;
+    scroll-padding-top: 80px;
 }
 
 body {
-    font-family: Arial, sans-serif;
+    font-family: Arial, Helvetica, sans-serif;
     color: #1f2937;
     background: #ffffff;
     line-height: 1.6;
+    min-height: 100vh;
+}
+
+img {
+    max-width: 100%;
+    height: auto;
+}
+
+a {
+    transition: color 0.2s ease, background 0.2s ease;
+}
+
+button,
+input,
+textarea,
+select {
+    font: inherit;
 }
 
 .container {
     width: 90%;
     max-width: 1150px;
-    margin: auto;
+    margin: 0 auto;
 }
 
-/* Header */
+
+/* ==========================================
+   HEADER AND NAVIGATION
+========================================== */
 
 .header {
     background: #ffffff;
     border-bottom: 1px solid #e5e7eb;
     padding: 18px 0;
+    position: relative;
+    z-index: 10;
 }
 
 .nav {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 20px;
 }
 
 .logo {
     color: #2563eb;
     font-size: 24px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
 nav a {
     text-decoration: none;
     color: #374151;
-    margin-left: 25px;
+    margin-left: 15px;
     font-weight: 600;
+    padding: 7px 5px;
 }
 
-/* Hero */
+nav a:hover {
+    color: #2563eb;
+}
+
+
+/* ==========================================
+   HERO SECTION
+========================================== */
 
 .hero {
     background: #eff6ff;
@@ -61,12 +107,14 @@ nav a {
     font-weight: bold;
     letter-spacing: 2px;
     margin-bottom: 15px;
+    text-transform: uppercase;
 }
 
 .hero h1 {
-    font-size: 48px;
+    font-size: clamp(34px, 5vw, 48px);
     line-height: 1.2;
     margin-bottom: 20px;
+    color: #111827;
 }
 
 .hero h1 span {
@@ -78,30 +126,57 @@ nav a {
     max-width: 700px;
     margin: 0 auto 30px;
     color: #4b5563;
+    font-size: 17px;
 }
+
+
+/* ==========================================
+   BUTTONS
+========================================== */
 
 .btn {
     display: inline-block;
     background: #2563eb;
-    color: white;
+    color: #ffffff;
     text-decoration: none;
     padding: 13px 25px;
+    border: 1px solid #2563eb;
     border-radius: 6px;
     font-weight: bold;
+    cursor: pointer;
+    text-align: center;
+    transition: background 0.2s ease, transform 0.2s ease;
 }
 
-/* Topics */
+.btn:hover {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #ffffff;
+    transform: translateY(-2px);
+}
+
+.btn:focus-visible,
+nav a:focus-visible {
+    outline: 3px solid #93c5fd;
+    outline-offset: 3px;
+}
+
+
+/* ==========================================
+   TOPICS SECTION
+========================================== */
 
 .topics {
-    padding-top: 75px;
-    padding-bottom: 75px;
+    padding: 75px 0;
     text-align: center;
 }
 
 .topics h2,
 .about h2 {
-    font-size: 30px;
+    font-size: clamp(25px, 4vw, 30px);
+    line-height: 1.3;
     margin-bottom: 12px;
+    color: #111827;
 }
 
 .section-description {
@@ -111,7 +186,7 @@ nav a {
 
 .topic-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 25px;
 }
 
@@ -120,14 +195,25 @@ nav a {
     padding: 28px;
     border-radius: 10px;
     text-align: left;
+    background: #ffffff;
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.topic-card:hover {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.07);
+    transform: translateY(-3px);
 }
 
 .topic-card h3 {
     margin-bottom: 12px;
     color: #2563eb;
+    font-size: 19px;
 }
 
-/* About */
+
+/* ==========================================
+   ABOUT SECTION
+========================================== */
 
 .about {
     background: #f9fafb;
@@ -137,36 +223,180 @@ nav a {
 
 .about p {
     max-width: 750px;
-    margin: auto;
+    margin: 0 auto;
     color: #4b5563;
 }
 
-/* Footer */
+
+/* ==========================================
+   FOOTER
+========================================== */
 
 footer {
     background: #111827;
-    color: white;
+    color: #ffffff;
     text-align: center;
-    padding: 22px;
+    padding: 25px 15px;
 }
 
-/* Mobile responsive */
+footer a {
+    color: #bfdbfe;
+    text-decoration: none;
+}
 
-@media (max-width: 768px) {
-    .hero h1 {
-        font-size: 34px;
+footer a:hover {
+    text-decoration: underline;
+}
+
+
+/* ==========================================
+   TABLET RESPONSIVENESS
+========================================== */
+
+@media (max-width: 900px) {
+
+    .container {
+        width: 92%;
     }
 
     .topic-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+    }
+
+    .hero {
+        padding: 75px 0;
+    }
+
+    .nav {
+        gap: 12px;
+    }
+
+    nav a {
+        margin-left: 8px;
+    }
+}
+
+
+/* ==========================================
+   MOBILE RESPONSIVENESS
+========================================== */
+
+@media (max-width: 768px) {
+
+    .header {
+        padding: 15px 0;
     }
 
     .nav {
         flex-direction: column;
-        gap: 15px;
+        gap: 12px;
+        text-align: center;
+    }
+
+    nav {
+        width: 100%;
+        justify-content: center;
+        gap: 5px;
     }
 
     nav a {
-        margin: 0 8px;
+        margin: 0;
+        padding: 7px 10px;
+        font-size: 14px;
     }
+
+    .hero {
+        padding: 65px 0;
+    }
+
+    .hero h1 {
+        font-size: 34px;
+    }
+
+    .hero-description {
+        font-size: 15px;
+        padding: 0 8px;
+    }
+
+    .topics {
+        padding: 55px 0;
+    }
+
+    .topic-grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .topic-card {
+        padding: 23px;
+    }
+
+    .about {
+        padding: 50px 0;
+    }
+}
+
+
+/* ==========================================
+   SMALL MOBILE SCREENS
+========================================== */
+
+@media (max-width: 420px) {
+
+    .container {
+        width: 94%;
+    }
+
+    .logo {
+        font-size: 21px;
+    }
+
+    nav a {
+        font-size: 13px;
+        padding: 6px 7px;
+    }
+
+    .hero {
+        padding: 50px 0;
+    }
+
+    .hero h1 {
+        font-size: 29px;
+    }
+
+    .tagline {
+        font-size: 12px;
+        letter-spacing: 1.5px;
+    }
+
+    .btn {
+        width: 100%;
+        padding: 12px 18px;
+    }
+
+    .topic-card {
+        padding: 20px;
+    }
+}
+
+
+/* ==========================================
+   REDUCED MOTION ACCESSIBILITY
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}
+/* Remove red underlines from footer links */
+footer a {
+    text-decoration: none !important;
+    border-bottom: none !important;
 }

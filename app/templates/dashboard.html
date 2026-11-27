@@ -8,26 +8,30 @@
 
     <title>Admin Dashboard | AI Atlas India</title>
 
+    <meta name="description"
+          content="Admin dashboard for monitoring WhatsApp AI chatbot questions, AI processing and expert reviews.">
+
+    <!-- AI Atlas India Design Tokens -->
+    <link rel="stylesheet" href="/static/tokens.css">
+
+    <!-- Existing Project Styles -->
     <link rel="stylesheet" href="/static/questions.css">
+
+    <!-- Google Analytics 4 -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-RXYM2F1756"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-RXYM2F1756');
+    </script>
 </head>
 
-<body class="questions-page">
+<body class="questions-page" data-section="whatsapp">
 
-    <!-- Header -->
-    <header class="question-header">
-        <div class="header-container">
-
-            <div class="brand">
-                <h1>AI Atlas India</h1>
-                <p>Admin Dashboard</p>
-            </div>
-
-            <a href="/questions" class="home-button">
-                Questions
-            </a>
-
-        </div>
-    </header>
+    <!-- Official AI Atlas India Header -->
+    {% include "partials/atlas_header.html" %}
+    {% include "partials/project_nav.html" %}
 
     <main class="question-container">
 
@@ -102,6 +106,9 @@
         </section>
 
     </main>
+
+    <!-- Official AI Atlas India Footer -->
+    {% include "partials/atlas_footer.html" %}
 
 </body>
 </html>

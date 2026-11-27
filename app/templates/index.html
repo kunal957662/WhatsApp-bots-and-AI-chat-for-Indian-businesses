@@ -10,26 +10,27 @@
     <meta name="description"
           content="Explore WhatsApp bots, AI chatbots, automation and customer support solutions for Indian businesses.">
 
+    <!-- AI Atlas India Design Tokens -->
+    <link rel="stylesheet" href="/static/tokens.css">
+
+    <!-- Existing Project Styles -->
     <link rel="stylesheet" href="/static/style.css">
+
+    <!-- Google Analytics 4 -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-RXYM2F1756"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-RXYM2F1756');
+    </script>
 </head>
 
-<body>
+<body data-section="whatsapp">
 
-    <!-- Header -->
-    <header class="header">
-        <div class="container nav">
-            <h2 class="logo">AI Atlas India</h2>
-
-
-        <nav>
-          <a href="#home">Home</a>
-          <a href="#topics">Topics</a>
-          <a href="#about">About</a>
-          <a href="/questions">Collect Questions</a>
-        </nav>
-
-        </div>
-    </header>
+    <!-- Official AI Atlas India Header -->
+    {% include "partials/atlas_header.html" %}
+    {% include "partials/project_nav.html" %}
 
     <!-- Hero Section -->
     <section class="hero" id="home">
@@ -96,6 +97,7 @@
     <!-- About Section -->
     <section class="about" id="about">
         <div class="container">
+
             <h2>About This Guide</h2>
 
             <p>
@@ -103,15 +105,12 @@
                 artificial intelligence tools and practical use cases.
                 Our content is reviewed by human experts before publication.
             </p>
+
         </div>
     </section>
 
-    <!-- Footer -->
-    <footer>
-        <div class="container">
-            <p>© 2026 AI Atlas India. All rights reserved.</p>
-        </div>
-    </footer>
+    <!-- Official AI Atlas India Footer -->
+    {% include "partials/atlas_footer.html" %}
 
     <script src="/static/script.js"></script>
 

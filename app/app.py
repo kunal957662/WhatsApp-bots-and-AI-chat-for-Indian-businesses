@@ -11,8 +11,10 @@ from fastapi import (
     File,
     HTTPException
 )
+
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from fastapi.responses import RedirectResponse
 
 from app.database import (
     create_table,
@@ -29,8 +31,6 @@ from app.database import (
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = BASE_DIR.parent
 
-# Vercel application directory is read-only.
-# Use /tmp for temporary uploads on Vercel.
 if os.getenv("VERCEL") == "1":
     UPLOAD_DIR = Path("/tmp/uploads")
 else:
@@ -54,7 +54,7 @@ app = FastAPI(
 
 
 # ==========================================
-# STATIC FILES
+# STATIC FILES AND TEMPLATES
 # ==========================================
 
 app.mount(
@@ -152,16 +152,19 @@ async def save_upload(upload: UploadFile, file_type: str):
 
     file_content = await upload.read(max_size + 1)
 
+    if len(file_content) == 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Uploaded file is empty."
+        )
+
     if len(file_content) > max_size:
         raise HTTPException(
             status_code=400,
-            detail=f"{file_type.capitalize()} file is too large."
+            detail=f"{file_type.capitalize()} file exceeds the size limit."
         )
 
-    # ======================================
-    # FILE SIGNATURE VALIDATION
-    # ======================================
-
+    # Validate PDF signature
     if file_type == "pdf":
 
         if not file_content.startswith(b"%PDF-"):
@@ -170,43 +173,49 @@ async def save_upload(upload: UploadFile, file_type: str):
                 detail="Invalid PDF file."
             )
 
+    # Validate image signature
     elif file_type == "image":
 
         valid_signatures = {
-            ".jpg": (b"\xff\xd8\xff",),
-            ".jpeg": (b"\xff\xd8\xff",),
-            ".png": (b"\x89PNG\r\n\x1a\n",),
-            ".webp": (b"RIFF",)
+            ".jpg": b"\xff\xd8\xff",
+            ".jpeg": b"\xff\xd8\xff",
+            ".png": b"\x89PNG\r\n\x1a\n",
+            ".webp": b"RIFF"
         }
 
-        if not any(
-            file_content.startswith(signature)
-            for signature in valid_signatures[extension]
+        if not file_content.startswith(
+            valid_signatures[extension]
         ):
             raise HTTPException(
                 status_code=400,
                 detail="Invalid image file."
             )
 
-        if extension == ".webp" and file_content[8:12] != b"WEBP":
-            raise HTTPException(
-                status_code=400,
-                detail="Invalid WebP image."
-            )
+        if extension == ".webp":
 
-    # ======================================
-    # SAVE FILE
-    # ======================================
+            if file_content[8:12] != b"WEBP":
+                raise HTTPException(
+                    status_code=400,
+                    detail="Invalid WebP image."
+                )
 
+    # Save with a randomly generated filename
     safe_filename = f"{uuid.uuid4().hex}{extension}"
 
     file_path = UPLOAD_DIR / safe_filename
 
-    with open(file_path, "wb") as file:
-        file.write(file_content)
+    try:
 
-    # Preserve the existing local path format.
-    # On Vercel, save the absolute temporary path.
+        with open(file_path, "wb") as file:
+            file.write(file_content)
+
+    except OSError:
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to save uploaded file."
+        )
+
     if os.getenv("VERCEL") == "1":
         return str(file_path)
 
@@ -218,7 +227,7 @@ async def save_upload(upload: UploadFile, file_type: str):
 # ==========================================
 
 @app.get("/")
-async def home(request: Request):
+def home(request: Request):
 
     return templates.TemplateResponse(
         request=request,
@@ -232,7 +241,7 @@ async def home(request: Request):
 # ==========================================
 
 @app.get("/questions")
-async def questions_page(request: Request):
+def questions_page(request: Request):
 
     questions = get_all_questions()
 
@@ -250,7 +259,7 @@ async def questions_page(request: Request):
 # ==========================================
 
 @app.get("/dashboard")
-async def admin_dashboard(request: Request):
+def admin_dashboard(request: Request):
 
     questions = get_all_questions()
 
@@ -301,11 +310,15 @@ async def admin_dashboard(request: Request):
 @app.post("/questions/add")
 async def add_new_question(
     question: str = Form(...),
-    image: UploadFile = File(None),
+    category: str = Form("Other"),
+    source: str = Form("Manual"),
+    product_image: UploadFile = File(None),
     bill_pdf: UploadFile = File(None)
 ):
 
     question = question.strip()
+    category = category.strip() or "Other"
+    source = source.strip() or "Manual"
 
     if not question:
         raise HTTPException(
@@ -313,32 +326,44 @@ async def add_new_question(
             detail="Question cannot be empty."
         )
 
+    if len(question) < 5:
+        raise HTTPException(
+            status_code=400,
+            detail="Question must contain at least 5 characters."
+        )
+
     image_path = None
     bill_pdf_path = None
 
     try:
 
-        if image and image.filename:
+        # Save image
+        if product_image and product_image.filename:
+
             image_path = await save_upload(
-                image,
+                product_image,
                 "image"
             )
 
+        # Save PDF
         if bill_pdf and bill_pdf.filename:
+
             bill_pdf_path = await save_upload(
                 bill_pdf,
                 "pdf"
             )
 
+        # Insert question into database
         saved_id = add_question(
             question=question,
-            category="Uncategorized",
-            source="Website Submission",
+            category=category,
+            source=source,
             image_path=image_path,
             bill_pdf_path=bill_pdf_path,
             source_url=None
         )
 
+        # Check duplicate question
         if saved_id is None:
 
             raise HTTPException(
@@ -348,20 +373,32 @@ async def add_new_question(
 
     except Exception:
 
-        # Remove newly uploaded files if database saving fails.
-        for uploaded_path in (image_path, bill_pdf_path):
+        # Remove files if database saving fails
+        for uploaded_path in (
+            image_path,
+            bill_pdf_path
+        ):
 
             try:
                 delete_uploaded_file(uploaded_path)
+
             except OSError:
                 pass
 
         raise
 
-    return {
-        "message": "Question submitted successfully.",
-        "question_id": saved_id
-    }
+    finally:
+
+        if product_image:
+            await product_image.close()
+
+        if bill_pdf:
+            await bill_pdf.close()
+
+    return RedirectResponse(
+        url="/questions",
+        status_code=303
+    )
 
 
 # ==========================================
@@ -369,37 +406,44 @@ async def add_new_question(
 # ==========================================
 
 @app.post("/questions/{question_id}/review")
-async def review_question(
+def review_question(
     question_id: int,
     status: str = Form(...)
 ):
 
     if status not in ["approved", "rejected"]:
+
         raise HTTPException(
             status_code=400,
             detail="Invalid review status."
         )
 
-    questions = get_all_questions()
-
-    question_exists = any(
-        item["id"] == question_id
-        for item in questions
+    updated = update_question_status(
+        question_id,
+        status
     )
 
-    if not question_exists:
+    if not updated:
+
         raise HTTPException(
             status_code=404,
             detail="Question not found."
         )
 
-    update_question_status(
-        question_id,
-        status
+    return RedirectResponse(
+        url="/questions",
+        status_code=303
     )
 
+
+# ==========================================
+# HEALTH CHECK
+# ==========================================
+
+@app.get("/health")
+def health_check():
+
     return {
-        "message": f"Question {status} successfully.",
-        "question_id": question_id,
-        "status": status
+        "status": "healthy",
+        "application": "Vyohm AI Content Engine"
     }

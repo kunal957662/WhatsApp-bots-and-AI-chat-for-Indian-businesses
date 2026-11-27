@@ -7,28 +7,36 @@
 
     <title>Question Collection | AI Atlas India</title>
 
+    <meta name="description"
+          content="Collect and review questions about WhatsApp AI chatbots for Indian businesses.">
+
+    <!-- AI Atlas India Design Tokens -->
+    <link rel="stylesheet" href="/static/tokens.css">
+
+    <!-- Existing Questions Page Styles -->
     <link rel="stylesheet" href="/static/questions.css">
+
+    <!-- Google Analytics 4 -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-RXYM2F1756"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-RXYM2F1756');
+    </script>
 </head>
 
-<body class="questions-page">
+<body class="questions-page" data-section="whatsapp">
 
-    <!-- Header -->
-    <header class="question-header">
-        <div class="header-container">
-            <div class="brand">
-                <h1>AI Atlas India</h1>
-                <p>WhatsApp Bots & AI Chat for Indian Businesses</p>
-            </div>
-
-            <a href="/" class="home-button">Home</a>
-        </div>
-    </header>
+    <!-- Official AI Atlas India Header -->
+    {% include "partials/atlas_header.html" %}
+    {% include "partials/project_nav.html" %}
 
     <main class="question-container">
 
         <!-- Page Introduction -->
         <section class="page-intro">
-            <h2>Question collection</h2>
+            <h2>Question Collection</h2>
             <p>
                 Collect questions that Indian businesses ask about
                 WhatsApp AI chatbots.
@@ -38,7 +46,10 @@
         <!-- Question Submission Form -->
         <section class="form-card">
 
-            <form action="/questions/add"
+            <h2>Submit a Question</h2>
+
+            <form id="question-form"
+                  action="/questions/add"
                   method="POST"
                   enctype="multipart/form-data">
 
@@ -51,6 +62,8 @@
                         name="question"
                         placeholder="Example: What is the chatbot cost in India?"
                         required
+                        minlength="5"
+                        maxlength="2000"
                     ></textarea>
 
                     <!-- Voice Input -->
@@ -60,7 +73,7 @@
                             🎤 Start Speaking
                         </button>
 
-                        <span id="voice-status">
+                        <span id="voice-status" role="status" aria-live="polite">
                             Click to speak your question
                         </span>
 
@@ -75,14 +88,12 @@
                         <label for="category">Category</label>
 
                         <select id="category" name="category" required>
-
                             <option value="Small Business">Small Business</option>
                             <option value="Pricing">Pricing</option>
                             <option value="Setup">Setup</option>
                             <option value="Integrations">Integrations</option>
                             <option value="Customer Support">Customer Support</option>
                             <option value="Other">Other</option>
-
                         </select>
 
                     </div>
@@ -96,6 +107,7 @@
                             id="source"
                             name="source"
                             placeholder="Example: Manual"
+                            value="Manual"
                             required
                         >
 
@@ -104,14 +116,14 @@
                     <div class="form-group">
 
                         <label for="product_image">
-                            Product defect image <span>(optional)</span>
+                            Supporting Image <span>(optional)</span>
                         </label>
 
                         <input
                             type="file"
                             id="product_image"
                             name="product_image"
-                            accept=".png,.jpg,.jpeg,.webp"
+                            accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
                         >
 
                         <small>PNG, JPG or WebP. Maximum 5 MB.</small>
@@ -121,14 +133,14 @@
                     <div class="form-group">
 
                         <label for="bill_pdf">
-                            Bill / invoice PDF <span>(optional)</span>
+                            Supporting PDF <span>(optional)</span>
                         </label>
 
                         <input
                             type="file"
                             id="bill_pdf"
                             name="bill_pdf"
-                            accept=".pdf"
+                            accept=".pdf,application/pdf"
                         >
 
                         <small>PDF only. Maximum 10 MB.</small>
@@ -138,9 +150,9 @@
                 </div>
 
                 <div class="form-actions">
-
-                    <button type="submit">Save question</button>
-
+                    <button type="submit" id="save-question-button">
+                        Save Question
+                    </button>
                 </div>
 
             </form>
@@ -151,11 +163,8 @@
         <section class="collected-section">
 
             <div class="section-heading">
-
-                <h2>Collected questions</h2>
-
+                <h2>Collected Questions</h2>
                 <span>{{ questions|length }} total</span>
-
             </div>
 
             {% if questions %}
@@ -164,7 +173,7 @@
 
                     {% for item in questions %}
 
-                        <article class="question-card">
+                        <article class="question-card" id="question-{{ item.id }}">
 
                             <!-- Original Question -->
                             <h3>{{ item.question }}</h3>
@@ -181,7 +190,7 @@
                                 </span>
 
                                 <span class="status-tag status-{{ item.status }}">
-                                    {{ item.status|capitalize }}
+                                    {{ (item.status or "pending")|capitalize }}
                                 </span>
 
                             </div>
@@ -197,7 +206,6 @@
                                        rel="noopener noreferrer">
                                         View original discussion
                                     </a>
-
                                 </p>
 
                             {% endif %}
@@ -210,116 +218,103 @@
                                     <h4>AI Analysis</h4>
 
                                     <div class="ai-category">
-
                                         <strong>AI Category:</strong>
-
                                         <span class="category-tag">
                                             {{ item.category or "Other" }}
                                         </span>
-
                                     </div>
 
                                     <div class="ai-summary">
-
                                         <h5>AI Summary</h5>
-
-                                        <p>{{ item.ai_summary }}</p>
-
+                                        <p>{{ item.ai_summary or "No summary available." }}</p>
                                     </div>
 
                                     <div class="ai-draft">
-
                                         <h5>AI Draft Answer</h5>
-
-                                        <p>{{ item.ai_draft }}</p>
-
+                                        <p>{{ item.ai_draft or "No draft answer available." }}</p>
                                     </div>
 
                                     <p class="ai-review-note">
                                         AI-generated draft — requires
                                         human expert review before publishing.
                                     </p>
-                                          
-<!-- Human Expert Review Buttons -->
-{% if item.ai_processed_at and item.status == "pending" %}
 
-    <div class="review-actions">
+                                    <!-- Human Expert Review -->
+                                    {% if item.status == "pending" %}
 
-        <form
-            action="/questions/{{ item.id }}/review"
-            method="POST"
-        >
-            <input
-                type="hidden"
-                name="status"
-                value="approved"
-            >
+                                        <div class="review-actions">
 
-            <button type="submit" class="approve-button">
-                ✓ Approve
-            </button>
-        </form>
+                                            <form
+                                                action="/questions/{{ item.id }}/review"
+                                                method="POST"
+                                            >
+                                                <input
+                                                    type="hidden"
+                                                    name="status"
+                                                    value="approved"
+                                                >
 
-        <form
-            action="/questions/{{ item.id }}/review"
-            method="POST"
-        >
-            <input
-                type="hidden"
-                name="status"
-                value="rejected"
-            >
+                                                <button type="submit"
+                                                        class="approve-button">
+                                                    ✓ Approve
+                                                </button>
+                                            </form>
 
-            <button type="submit" class="reject-button">
-                ✕ Reject
-            </button>
-        </form>
+                                            <form
+                                                action="/questions/{{ item.id }}/review"
+                                                method="POST"
+                                            >
+                                                <input
+                                                    type="hidden"
+                                                    name="status"
+                                                    value="rejected"
+                                                >
 
-    </div>
+                                                <button type="submit"
+                                                        class="reject-button">
+                                                    ✕ Reject
+                                                </button>
+                                            </form>
 
-{% elif item.status == "approved" %}
+                                        </div>
 
-    <p class="review-approved">
-        ✓ Approved by reviewer
-    </p>
+                                    {% elif item.status == "approved" %}
 
-{% elif item.status == "rejected" %}
+                                        <p class="review-approved">
+                                            ✓ Approved by reviewer
+                                        </p>
 
-    <p class="review-rejected">
-        ✕ Rejected by reviewer
-    </p>
+                                    {% elif item.status == "rejected" %}
 
-{% endif %}
+                                        <p class="review-rejected">
+                                            ✕ Rejected by reviewer
+                                        </p>
+
+                                    {% endif %}
 
                                 </div>
 
                             {% else %}
 
                                 <div class="ai-pending">
-
                                     <p>
                                         AI processing pending.
                                     </p>
-
                                 </div>
 
                             {% endif %}
 
                             <!-- Uploaded Attachments -->
                             {% if item.image_path %}
-
                                 <p class="attachment-info">
-                                    Product image uploaded successfully.
+                                    Supporting image uploaded successfully.
                                 </p>
-
                             {% endif %}
 
                             {% if item.bill_pdf_path %}
-
                                 <p class="attachment-info">
-                                    Invoice PDF uploaded successfully.
+                                    Supporting PDF uploaded successfully.
                                 </p>
-
                             {% endif %}
 
                         </article>
@@ -339,6 +334,9 @@
         </section>
 
     </main>
+
+    <!-- Official AI Atlas India Footer -->
+    {% include "partials/atlas_footer.html" %}
 
     <script src="/static/script.js"></script>
 

@@ -1,6 +1,7 @@
 
 import os
 import json
+import re
 
 from dotenv import load_dotenv
 from groq import Groq
@@ -13,107 +14,167 @@ from app.database import (
 
 
 # ==========================================
-# 1. LOAD GROQ API KEY
+# 1. LOAD ENVIRONMENT VARIABLES
 # ==========================================
 
 load_dotenv()
 
-api_key = os.getenv("GROQ_API_KEY")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
-if not api_key:
-    raise ValueError("GROQ_API_KEY not found in .env file")
+if not GROQ_API_KEY:
+    raise ValueError(
+        "GROQ_API_KEY not found. Check your .env file."
+    )
 
-client = Groq(api_key=api_key)
+client = Groq(
+    api_key=GROQ_API_KEY,
+    timeout=60.0,
+    max_retries=2
+)
 
 
 # ==========================================
-# 2. PARSE AI JSON RESPONSE
+# 2. ALLOWED CATEGORIES
+# ==========================================
+
+ALLOWED_CATEGORIES = [
+    "Pricing",
+    "Setup",
+    "Integrations",
+    "Customer Support",
+    "Features",
+    "Other"
+]
+
+
+# ==========================================
+# 3. PARSE AI JSON RESPONSE
 # ==========================================
 
 def parse_ai_response(ai_response):
 
     if not ai_response or not ai_response.strip():
-        raise ValueError("Groq returned an empty response.")
+        raise ValueError(
+            "Groq returned an empty response."
+        )
 
     cleaned_response = ai_response.strip()
 
-    # Remove Markdown code fences if present
+    # Remove Markdown code fences
     if cleaned_response.startswith("```"):
 
-        lines = cleaned_response.splitlines()
+        cleaned_response = re.sub(
+            r"^```(?:json)?\s*",
+            "",
+            cleaned_response,
+            flags=re.IGNORECASE
+        )
 
-        if lines[-1].strip().startswith("```"):
-            lines = lines[1:-1]
-        else:
-            lines = lines[1:]
+        cleaned_response = re.sub(
+            r"\s*```$",
+            "",
+            cleaned_response
+        )
 
-        cleaned_response = "\n".join(lines).strip()
-
-        if cleaned_response.lower().startswith("json"):
-            cleaned_response = cleaned_response[4:].strip()
-
+    # Parse JSON
     try:
+
         result = json.loads(cleaned_response)
 
-    except json.JSONDecodeError as error:
+    except json.JSONDecodeError:
 
         print("\n========== INVALID GROQ RESPONSE ==========")
         print(repr(ai_response))
 
         raise ValueError(
             "Groq did not return valid JSON."
-        ) from error
+        )
 
     if not isinstance(result, dict):
-        raise ValueError("AI response must be a JSON object.")
+        raise ValueError(
+            "AI response must be a JSON object."
+        )
 
     return result
 
 
 # ==========================================
-# 3. AI QUESTION PROCESSOR
+# 4. GENERATE AI PROMPT
+# ==========================================
+
+def generate_prompt(question_text, source):
+
+    return f"""
+You are an AI content research assistant for AI Atlas India.
+
+Your task is to analyze collected content about WhatsApp
+Business APIs, chatbots, business automation and AI chat.
+
+CONTENT:
+{question_text}
+
+SOURCE:
+{source}
+
+Choose exactly ONE category from:
+
+Pricing
+Setup
+Integrations
+Customer Support
+Features
+Other
+
+Return a valid JSON object with exactly these keys:
+
+{{
+    "category": "one allowed category",
+    "summary": "A short and clear summary",
+    "draft": "A helpful preliminary answer draft"
+}}
+
+IMPORTANT RULES:
+
+1. Do not invent facts, prices, policies or technical details.
+2. Do not claim that unverified information is confirmed.
+3. If the content is an article or discussion rather than a
+   direct question, summarize its topic accurately.
+4. Mention when information requires verification.
+5. Keep the summary concise and informative.
+6. Make the draft suitable for human expert review.
+7. Use clear, professional English.
+8. Return JSON only. Do not include Markdown code fences.
+"""
+
+
+# ==========================================
+# 5. PROCESS ONE QUESTION
 # ==========================================
 
 def process_question(question_data):
 
     question_id = question_data["id"]
-    question_text = question_data["question"]
-    source = question_data["source"]
+
+    question_text = str(
+        question_data.get("question", "")
+    ).strip()
+
+    source = str(
+        question_data.get("source") or "Unknown"
+    ).strip()
+
+    if not question_text:
+        raise ValueError(
+            "Question content is empty."
+        )
 
     print("\nProcessing question ID:", question_id)
     print("Question:", question_text)
 
-    prompt = f"""
-You are an AI content research assistant for AI Atlas India.
-
-Analyze the following collected content.
-
-Content title:
-{question_text}
-
-Source:
-{source}
-
-Choose exactly one category from:
-Pricing, Setup, Integrations, Customer Support, Features, Other.
-
-Return a JSON object with exactly these three keys:
-
-{{
-    "category": "one category from the list",
-    "summary": "A short and clear summary of the topic",
-    "draft": "A helpful preliminary answer draft"
-}}
-
-Important rules:
-- Do not invent facts, prices, policies, or technical details.
-- If the title is an article or discussion rather than a question,
-  describe its topic without pretending it is a customer question.
-- Clearly mention when information needs verification.
-- Keep the summary concise.
-- The draft must be suitable for human expert review.
-- Return valid JSON only.
-"""
+    prompt = generate_prompt(
+        question_text,
+        source
+    )
 
     # ======================================
     # CALL GROQ API
@@ -132,105 +193,144 @@ Important rules:
         reasoning_effort="low"
     )
 
+    if not response.choices:
+        raise ValueError(
+            "Groq returned no response choices."
+        )
+
     ai_response = response.choices[0].message.content
 
     print("\n========== RAW GROQ RESPONSE ==========")
     print(repr(ai_response))
 
-    print("\n========== FINISH REASON ==========")
+    print("\nFinish reason:")
     print(response.choices[0].finish_reason)
 
     # ======================================
     # PARSE AI RESPONSE
     # ======================================
 
-    result = parse_ai_response(ai_response)
+    result = parse_ai_response(
+        ai_response
+    )
 
     # ======================================
-    # VALIDATE AI DATA
+    # VALIDATE AI RESULTS
     # ======================================
-
-    allowed_categories = [
-        "Pricing",
-        "Setup",
-        "Integrations",
-        "Customer Support",
-        "Features",
-        "Other"
-    ]
 
     category = result.get("category", "Other")
 
-    if category not in allowed_categories:
+    if not isinstance(category, str):
+        category = "Other"
+
+    category = category.strip()
+
+    if category not in ALLOWED_CATEGORIES:
         category = "Other"
 
     summary = result.get("summary", "")
     draft = result.get("draft", "")
 
-    if not isinstance(summary, str) or not summary.strip():
-        raise ValueError("AI returned an empty or invalid summary.")
+    if not isinstance(summary, str):
+        raise ValueError(
+            "AI returned an invalid summary."
+        )
 
-    if not isinstance(draft, str) or not draft.strip():
-        raise ValueError("AI returned an empty or invalid draft.")
+    if not isinstance(draft, str):
+        raise ValueError(
+            "AI returned an invalid draft."
+        )
+
+    summary = summary.strip()
+    draft = draft.strip()
+
+    if not summary:
+        raise ValueError(
+            "AI returned an empty summary."
+        )
+
+    if not draft:
+        raise ValueError(
+            "AI returned an empty draft."
+        )
 
     # ======================================
-    # SAVE AI RESULTS INTO SQLITE
+    # SAVE RESULTS TO DATABASE
     # ======================================
 
-    update_question_ai_data(
+    updated = update_question_ai_data(
         question_id=question_id,
         category=category,
-        ai_summary=summary.strip(),
-        ai_draft=draft.strip()
+        ai_summary=summary,
+        ai_draft=draft
     )
 
-    print("\n========== AI PROCESSING COMPLETED ==========")
+    if not updated:
+        raise ValueError(
+            "Could not save AI results to database."
+        )
+
+    # ======================================
+    # DISPLAY RESULTS
+    # ======================================
+
+    print("\n========== PROCESSING COMPLETED ==========")
     print("Question ID:", question_id)
     print("Category:", category)
     print("Summary:", summary)
     print("Draft:", draft)
 
+    return True
+
 
 # ==========================================
-# 4. MAIN FUNCTION - PROCESS ALL RECORDS
+# 6. PROCESS ALL UNPROCESSED QUESTIONS
 # ==========================================
 
 def main():
 
-    # Ensure database tables and columns exist
     create_table()
 
-    # Fetch all database records
     questions = get_all_questions()
 
     if not questions:
+
         print("No questions found in database.")
         return
 
-    # Find records not yet processed by AI
     pending_questions = [
         item for item in questions
         if not item.get("ai_processed_at")
     ]
 
     if not pending_questions:
-        print("All records have already been processed.")
+
+        print("\nAll questions have already been processed.")
         return
 
     total = len(pending_questions)
 
     print("\n======================================")
-    print(" VYOHM AI CONTENT ENGINE")
-    print(" AI PROCESSING STARTED")
+    print("      VYOHM AI CONTENT ENGINE")
+    print("         AI PROCESSING")
     print("======================================")
 
-    print("Total unprocessed records:", total)
+    print("Total questions:", len(questions))
+    print("Unprocessed questions:", total)
 
     successful_count = 0
     failed_count = 0
 
-    # Process every unprocessed record
-    for index, question in enumerate(pending_questions, start=1):
+    failed_question_ids = []
+
+    # ======================================
+    # PROCESS QUESTIONS ONE BY ONE
+    # ======================================
+
+    for index, question in enumerate(
+        pending_questions,
+        start=1
+    ):
 
         print("\n======================================")
         print(f" PROCESSING {index}/{total}")
@@ -246,29 +346,39 @@ def main():
 
             failed_count += 1
 
-            print("\nAI PROCESSING FAILED")
-            print("Question ID:", question["id"])
-            print("Error:", error)
+            failed_question_ids.append(
+                question["id"]
+            )
 
-            print("Moving to the next record...")
+            print("\n========== PROCESSING FAILED ==========")
+            print("Question ID:", question["id"])
+            print("Error:", str(error))
+            print("Moving to the next question...")
 
     # ======================================
-    # FINAL PROCESSING SUMMARY
+    # FINAL REPORT
     # ======================================
 
     print("\n======================================")
-    print(" AI PROCESSING SUMMARY")
+    print("       AI PROCESSING SUMMARY")
     print("======================================")
 
-    print("Total records:", total)
+    print("Total unprocessed:", total)
     print("Successfully processed:", successful_count)
-    print("Failed records:", failed_count)
+    print("Failed:", failed_count)
+
+    if failed_question_ids:
+
+        print("\nFailed question IDs:")
+
+        for question_id in failed_question_ids:
+            print("-", question_id)
 
     print("\n========== BATCH PROCESSING FINISHED ==========")
 
 
 # ==========================================
-# 5. RUN PROGRAM
+# 7. RUN PROGRAM
 # ==========================================
 
 if __name__ == "__main__":

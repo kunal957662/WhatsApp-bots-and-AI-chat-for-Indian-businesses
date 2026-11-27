@@ -5,3 +5,4 @@ jinja2
 python-multipart
 python-dotenv
 groq==1.7.0
+psycopg[binary]>=3.2,<4

@@ -1,7 +1,7 @@
 
-/* ================================
+/* =================================
    QUESTION COLLECTION PAGE
-================================ */
+================================= */
 
 * {
     margin: 0;
@@ -25,12 +25,14 @@ body.questions-page {
 }
 
 .header-container {
-    max-width: 892px;
+    max-width: 1000px;
     min-height: 85px;
     margin: auto;
+    padding: 12px 20px;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 15px;
 }
 
 .brand h1 {
@@ -44,14 +46,23 @@ body.questions-page {
     color: #d5e8e2;
 }
 
+.header-container nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
 .home-button {
+    display: inline-block;
     background-color: #247967;
     color: white;
     text-decoration: none;
-    padding: 9px 17px;
+    padding: 10px 17px;
     border-radius: 9px;
     font-size: 14px;
     font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
 }
 
 .home-button:hover {
@@ -61,7 +72,8 @@ body.questions-page {
 /* Main Container */
 
 .question-container {
-    max-width: 892px;
+    width: calc(100% - 40px);
+    max-width: 1000px;
     margin: 39px auto;
 }
 
@@ -93,6 +105,11 @@ body.questions-page {
     margin-bottom: 46px;
 }
 
+.form-card > h2 {
+    font-size: 20px;
+    margin-bottom: 22px;
+}
+
 .form-group {
     display: flex;
     flex-direction: column;
@@ -121,13 +138,12 @@ body.questions-page {
     font-family: inherit;
     color: #26342f;
     background-color: #ffffff;
-    outline: none;
 }
 
 .form-group textarea {
     min-height: 108px;
     resize: vertical;
-    margin-bottom: 29px;
+    margin-bottom: 20px;
 }
 
 .form-group textarea::placeholder,
@@ -138,10 +154,46 @@ body.questions-page {
 .form-group textarea:focus,
 .form-group input:focus,
 .form-group select:focus {
+    outline: 2px solid rgba(9, 96, 78, 0.15);
     border-color: #09604e;
 }
 
-/* Two-column Layout */
+/* Voice Controls */
+
+.voice-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 25px;
+}
+
+#start-recording {
+    background-color: #e3f1ed;
+    color: #075747;
+    border: 1px solid #c5ded5;
+    border-radius: 9px;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#start-recording:hover {
+    background-color: #d1e9e0;
+}
+
+#start-recording:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+#voice-status {
+    font-size: 13px;
+    color: #687770;
+}
+
+/* Form Grid */
 
 .form-grid {
     display: grid;
@@ -195,10 +247,16 @@ body.questions-page {
     font-size: 15px;
     font-weight: 600;
     cursor: pointer;
+    transition: background-color 0.2s ease;
 }
 
 .form-actions button:hover {
     background-color: #08745c;
+}
+
+.form-actions button:disabled {
+    opacity: 0.65;
+    cursor: wait;
 }
 
 /* Collected Questions */
@@ -212,6 +270,7 @@ body.questions-page {
     justify-content: space-between;
     align-items: center;
     margin-bottom: 18px;
+    gap: 12px;
 }
 
 .section-heading h2 {
@@ -227,7 +286,7 @@ body.questions-page {
 .question-list {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 15px;
 }
 
 /* Individual Question Card */
@@ -238,6 +297,7 @@ body.questions-page {
     border-left: 4px solid #09604e;
     border-radius: 12px;
     padding: 21px 20px;
+    overflow-wrap: anywhere;
 }
 
 .question-card h3 {
@@ -252,6 +312,7 @@ body.questions-page {
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
+    margin-bottom: 12px;
 }
 
 .category-tag,
@@ -288,6 +349,135 @@ body.questions-page {
     color: #a12b2b;
 }
 
+/* Original Source */
+
+.source-link {
+    margin-top: 12px;
+    font-size: 13px;
+    color: #64746e;
+}
+
+.source-link a {
+    color: #09604e;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.source-link a:hover {
+    text-decoration: underline;
+}
+
+/* AI Results */
+
+.ai-results {
+    background-color: #f7faf8;
+    border: 1px solid #e0e9e4;
+    border-radius: 10px;
+    padding: 18px;
+    margin-top: 17px;
+}
+
+.ai-results h4 {
+    font-size: 17px;
+    margin-bottom: 15px;
+    color: #09604e;
+}
+
+.ai-category {
+    margin-bottom: 15px;
+    font-size: 13px;
+}
+
+.ai-summary,
+.ai-draft {
+    margin-top: 15px;
+}
+
+.ai-summary h5,
+.ai-draft h5 {
+    font-size: 14px;
+    margin-bottom: 7px;
+}
+
+.ai-summary p,
+.ai-draft p {
+    color: #465750;
+    font-size: 14px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+}
+
+.ai-review-note {
+    color: #8b6a25;
+    font-size: 12px;
+    margin-top: 15px;
+    line-height: 1.5;
+}
+
+.ai-pending {
+    margin-top: 15px;
+    padding: 12px 14px;
+    background-color: #fff8e8;
+    border-radius: 8px;
+    color: #986000;
+    font-size: 13px;
+}
+
+/* Human Expert Review Buttons */
+
+.review-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.review-actions form {
+    margin: 0;
+}
+
+.approve-button,
+.reject-button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 7px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.approve-button {
+    background-color: #17794d;
+    color: white;
+}
+
+.reject-button {
+    background-color: #fce8e8;
+    color: #b42318;
+}
+
+.approve-button:hover {
+    background-color: #105c3a;
+}
+
+.reject-button:hover {
+    background-color: #f8d0d0;
+}
+
+.review-approved {
+    color: #17794d;
+    font-weight: 600;
+    margin-top: 15px;
+}
+
+.review-rejected {
+    color: #b42318;
+    font-weight: 600;
+    margin-top: 15px;
+}
+
+/* Attachments and Empty State */
+
 .attachment-info {
     font-size: 12px;
     color: #687770;
@@ -303,16 +493,15 @@ body.questions-page {
 
 /* Responsive Design */
 
-@media (max-width: 950px) {
-    .header-container,
-    .question-container {
-        width: calc(100% - 40px);
-    }
-}
-
-@media (max-width: 600px) {
+@media (max-width: 700px) {
     .header-container {
-        min-height: 80px;
+        width: calc(100% - 30px);
+        padding: 15px 0;
+    }
+
+    .question-container {
+        width: calc(100% - 30px);
+        margin-top: 28px;
     }
 
     .brand h1 {
@@ -323,8 +512,9 @@ body.questions-page {
         font-size: 11px;
     }
 
-    .question-container {
-        margin-top: 28px;
+    .home-button {
+        padding: 9px 11px;
+        font-size: 12px;
     }
 
     .page-intro h2 {
@@ -349,55 +539,22 @@ body.questions-page {
     }
 }
 
-/* =================================
-   HUMAN EXPERT REVIEW BUTTONS
-================================= */
+@media (max-width: 420px) {
+    .header-container {
+        align-items: flex-start;
+        flex-direction: column;
+    }
 
-.review-actions {
-    display: flex;
-    gap: 12px;
-    margin-top: 18px;
-}
+    .header-container nav {
+        width: 100%;
+    }
 
-.review-actions form {
-    margin: 0;
-}
+    .review-actions {
+        flex-direction: column;
+    }
 
-.approve-button,
-.reject-button {
-    padding: 10px 20px;
-    border: none;
-    border-radius: 6px;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.approve-button {
-    background-color: #17794D;
-    color: white;
-}
-
-.reject-button {
-    background-color: #FCE8E8;
-    color: #B42318;
-}
-
-.approve-button:hover {
-    background-color: #105C3A;
-}
-
-.reject-button:hover {
-    background-color: #F8D0D0;
-}
-
-.review-approved {
-    color: #17794D;
-    font-weight: 600;
-    margin-top: 15px;
-}
-
-.review-rejected {
-    color: #B42318;
-    font-weight: 600;
-    margin-top: 15px;
+    .review-actions form,
+    .review-actions button {
+        width: 100%;
+    }
 }
