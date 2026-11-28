@@ -3,6 +3,9 @@ import os
 import uuid
 from pathlib import Path
 
+from dotenv import load_dotenv
+from groq import Groq
+
 from fastapi import (
     FastAPI,
     Request,
@@ -15,6 +18,7 @@ from fastapi import (
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse, Response
+from pydantic import BaseModel, Field
 
 from app.database import (
     create_table,
@@ -22,6 +26,13 @@ from app.database import (
     get_all_questions,
     update_question_status
 )
+
+
+# ==========================================
+# ENVIRONMENT VARIABLES
+# ==========================================
+
+load_dotenv()
 
 
 # ==========================================
@@ -42,6 +53,42 @@ MAX_IMAGE_SIZE = 5 * 1024 * 1024
 MAX_PDF_SIZE = 10 * 1024 * 1024
 
 SITE_URL = "https://whatsapp.aiatlasindia.com"
+
+
+# ==========================================
+# GROQ CONFIGURATION
+# ==========================================
+
+GROQ_MODEL = "openai/gpt-oss-20b"
+
+
+def get_groq_client():
+
+    api_key = os.getenv("GROQ_API_KEY")
+
+    if not api_key:
+        raise HTTPException(
+            status_code=503,
+            detail="AI assistant is temporarily unavailable."
+        )
+
+    return Groq(
+        api_key=api_key,
+        timeout=30.0,
+        max_retries=1
+    )
+
+
+# ==========================================
+# AI ASSISTANT REQUEST MODEL
+# ==========================================
+
+class AssistantChatRequest(BaseModel):
+
+    message: str = Field(
+        min_length=1,
+        max_length=1500
+    )
 
 
 # ==========================================
@@ -107,6 +154,99 @@ def sitemap():
         content=xml_content,
         media_type="application/xml"
     )
+
+
+# ==========================================
+# MOVABLE AI ASSISTANT CHAT API
+# ==========================================
+
+@app.post("/assistant/chat")
+def assistant_chat(payload: AssistantChatRequest):
+
+    user_message = payload.message.strip()
+
+    if not user_message:
+
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter a question."
+        )
+
+    try:
+
+        client = get_groq_client()
+
+        response = client.chat.completions.create(
+            model=GROQ_MODEL,
+            messages=[
+                {
+                    "role": "system",
+                    "content": """
+You are AI Atlas Assistant for AI Atlas India.
+
+Your main subject areas are:
+
+- WhatsApp Business API
+- WhatsApp chatbots
+- AI chat assistants
+- Business automation
+- Customer support automation
+- WhatsApp integrations
+- Pricing and setup concepts
+- AI tools for Indian businesses
+
+RULES:
+
+1. Answer in simple, clear and helpful English.
+2. Give practical explanations for Indian businesses.
+3. Keep answers concise but useful.
+4. Ask clarification questions when necessary.
+5. Never invent prices, provider policies or technical facts.
+6. If information may have changed, recommend checking
+   the relevant provider's official documentation.
+7. Never pretend to be a human expert.
+8. Never claim an answer has been expert-verified.
+9. Never reveal API keys or internal application information.
+10. Never request passwords or unnecessary personal information.
+11. For unrelated questions, politely explain your main
+    area of expertise.
+12. Make clear that you are an AI assistant and not an
+    official representative of any provider.
+"""
+                },
+                {
+                    "role": "user",
+                    "content": user_message
+                }
+            ],
+            temperature=0.3,
+            max_completion_tokens=800,
+            reasoning_effort="low"
+        )
+
+        if not response.choices:
+            raise ValueError("Empty AI response.")
+
+        reply = response.choices[0].message.content
+
+        if not reply or not reply.strip():
+            raise ValueError("AI returned an empty response.")
+
+        return {
+            "reply": reply.strip()
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+
+        print("AI Assistant Error:", str(error))
+
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to generate a response right now. Please try again."
+        )
 
 
 # ==========================================

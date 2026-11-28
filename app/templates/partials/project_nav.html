@@ -1,39 +1,52 @@
-﻿<style>
+﻿
+<style>
 .project-nav {
     background: #E4EDF2;
     border-bottom: 1px solid #C5D1DB;
-    padding: 12px 24px;
+    padding: 14px 20px;
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 28px;
+    gap: 16px;
     flex-wrap: wrap;
     font-family: Arial, sans-serif;
 }
 
 .project-nav a {
-    color: #0F1B2D;
+    display: inline-block;
+    background: #123F40;
+    color: #FFFFFF;
     text-decoration: none;
-    font-weight: 600;
+    font-weight: 700;
     font-size: 14px;
-    padding: 8px 12px;
+    padding: 11px 20px;
+    border: 2px solid #123F40;
+    border-radius: 8px;
+    transition: all 0.2s ease;
 }
 
 .project-nav a:hover {
-    color: #C9361A;
-    text-decoration: underline;
+    background: #C9361A;
+    border-color: #C9361A;
+    color: #FFFFFF;
+    transform: translateY(-2px);
 }
 
 @media (max-width: 480px) {
     .project-nav {
-        gap: 8px;
-        padding: 10px;
+        gap: 9px;
+        padding: 12px 8px;
+    }
+
+    .project-nav a {
+        font-size: 12px;
+        padding: 10px 12px;
     }
 }
 </style>
 
 <nav class="project-nav" aria-label="Project navigation">
     <a href="/">Home</a>
-    <a href="/questions">Questions</a>
     <a href="/dashboard">Dashboard</a>
+    <a href="/questions">WhatsApp Business Chat</a>
 </nav>
