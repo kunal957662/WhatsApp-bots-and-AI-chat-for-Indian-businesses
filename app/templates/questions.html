@@ -10,13 +10,9 @@
     <meta name="description"
           content="Collect and review questions about WhatsApp AI chatbots for Indian businesses.">
 
-    <!-- AI Atlas India Design Tokens -->
     <link rel="stylesheet" href="/static/tokens.css">
-
-    <!-- Existing Questions Page Styles -->
     <link rel="stylesheet" href="/static/questions.css">
 
-    <!-- Google Analytics 4 -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-RXYM2F1756"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
@@ -28,13 +24,11 @@
 
 <body class="questions-page" data-section="whatsapp">
 
-    <!-- Official AI Atlas India Header -->
     {% include "partials/atlas_header.html" %}
     {% include "partials/project_nav.html" %}
 
     <main class="question-container">
 
-        <!-- Page Introduction -->
         <section class="page-intro">
             <h2>Question Collection</h2>
             <p>
@@ -43,7 +37,6 @@
             </p>
         </section>
 
-        <!-- Question Submission Form -->
         <section class="form-card">
 
             <h2>Submit a Question</h2>
@@ -66,9 +59,7 @@
                         maxlength="2000"
                     ></textarea>
 
-                    <!-- Voice Input -->
                     <div class="voice-controls">
-
                         <button type="button" id="start-recording">
                             🎤 Start Speaking
                         </button>
@@ -76,7 +67,6 @@
                         <span id="voice-status" role="status" aria-live="polite">
                             Click to speak your question
                         </span>
-
                     </div>
 
                 </div>
@@ -84,22 +74,19 @@
                 <div class="form-grid">
 
                     <div class="form-group">
-
                         <label for="category">Category</label>
 
                         <select id="category" name="category" required>
-                            <option value="Small Business">Small Business</option>
+                            <option value="Other">Other</option>
                             <option value="Pricing">Pricing</option>
                             <option value="Setup">Setup</option>
                             <option value="Integrations">Integrations</option>
                             <option value="Customer Support">Customer Support</option>
-                            <option value="Other">Other</option>
+                            <option value="Features">Features</option>
                         </select>
-
                     </div>
 
                     <div class="form-group">
-
                         <label for="source">Source</label>
 
                         <input
@@ -110,11 +97,9 @@
                             value="Manual"
                             required
                         >
-
                     </div>
 
                     <div class="form-group">
-
                         <label for="product_image">
                             Supporting Image <span>(optional)</span>
                         </label>
@@ -127,11 +112,9 @@
                         >
 
                         <small>PNG, JPG or WebP. Maximum 5 MB.</small>
-
                     </div>
 
                     <div class="form-group">
-
                         <label for="bill_pdf">
                             Supporting PDF <span>(optional)</span>
                         </label>
@@ -144,22 +127,28 @@
                         >
 
                         <small>PDF only. Maximum 10 MB.</small>
-
                     </div>
 
                 </div>
 
                 <div class="form-actions">
                     <button type="submit" id="save-question-button">
-                        Save Question
+                        Generate AI Response
                     </button>
                 </div>
+
+                <p id="submission-status"
+                   role="status"
+                   aria-live="polite"
+                   hidden>
+                    Saving your question and generating its AI response.
+                    Please wait...
+                </p>
 
             </form>
 
         </section>
 
-        <!-- Collected Questions -->
         <section class="collected-section">
 
             <div class="section-heading">
@@ -173,12 +162,11 @@
 
                     {% for item in questions %}
 
-                        <article class="question-card" id="question-{{ item.id }}">
+                        <article class="question-card"
+                                 id="question-{{ item.id }}">
 
-                            <!-- Original Question -->
                             <h3>{{ item.question }}</h3>
 
-                            <!-- Question Information -->
                             <div class="question-meta">
 
                                 <span class="category-tag">
@@ -195,9 +183,7 @@
 
                             </div>
 
-                            <!-- Original Source Link -->
                             {% if item.source_url %}
-
                                 <p class="source-link">
                                     <strong>Original source:</strong>
 
@@ -207,10 +193,8 @@
                                         View original discussion
                                     </a>
                                 </p>
-
                             {% endif %}
 
-                            <!-- AI Generated Results -->
                             {% if item.ai_processed_at %}
 
                                 <div class="ai-results">
@@ -219,6 +203,7 @@
 
                                     <div class="ai-category">
                                         <strong>AI Category:</strong>
+
                                         <span class="category-tag">
                                             {{ item.category or "Other" }}
                                         </span>
@@ -235,11 +220,10 @@
                                     </div>
 
                                     <p class="ai-review-note">
-                                        AI-generated draft — requires
-                                        human expert review before publishing.
+                                        AI-generated draft. This answer
+                                        requires human expert review before publishing.
                                     </p>
 
-                                    <!-- Human Expert Review -->
                                     {% if item.status == "pending" %}
 
                                         <div class="review-actions">
@@ -297,14 +281,28 @@
                             {% else %}
 
                                 <div class="ai-pending">
-                                    <p>
-                                        AI processing pending.
-                                    </p>
+
+                                    {% if ai_error_question_id == (item.id|string) %}
+
+                                        <p>
+                                            AI response could not be generated.
+                                            Your question has been saved, but
+                                            an AI draft is not available yet.
+                                        </p>
+
+                                    {% else %}
+
+                                        <p>
+                                            AI response is not available for
+                                            this question yet.
+                                        </p>
+
+                                    {% endif %}
+
                                 </div>
 
                             {% endif %}
 
-                            <!-- Uploaded Attachments -->
                             {% if item.image_path %}
                                 <p class="attachment-info">
                                     Supporting image uploaded successfully.
@@ -335,10 +333,29 @@
 
     </main>
 
-    <!-- Official AI Atlas India Footer -->
     {% include "partials/atlas_footer.html" %}
 
     <script src="/static/script.js"></script>
+
+    <script>
+        const questionForm = document.getElementById("question-form");
+        const saveButton = document.getElementById("save-question-button");
+        const submissionStatus = document.getElementById("submission-status");
+
+        if (questionForm) {
+            questionForm.addEventListener("submit", function(event) {
+
+                if (!questionForm.checkValidity()) {
+                    return;
+                }
+
+                saveButton.disabled = true;
+                saveButton.textContent = "Generating AI Response...";
+
+                submissionStatus.hidden = false;
+            });
+        }
+    </script>
 
 </body>
 </html>

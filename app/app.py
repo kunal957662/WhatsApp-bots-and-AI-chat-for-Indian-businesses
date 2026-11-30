@@ -27,17 +27,10 @@ from app.database import (
     update_question_status
 )
 
+from app.ai_processor import process_question
 
-# ==========================================
-# ENVIRONMENT VARIABLES
-# ==========================================
 
 load_dotenv()
-
-
-# ==========================================
-# PROJECT PATHS
-# ==========================================
 
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = BASE_DIR.parent
@@ -53,17 +46,10 @@ MAX_IMAGE_SIZE = 5 * 1024 * 1024
 MAX_PDF_SIZE = 10 * 1024 * 1024
 
 SITE_URL = "https://whatsapp.aiatlasindia.com"
-
-
-# ==========================================
-# GROQ CONFIGURATION
-# ==========================================
-
 GROQ_MODEL = "openai/gpt-oss-20b"
 
 
 def get_groq_client():
-
     api_key = os.getenv("GROQ_API_KEY")
 
     if not api_key:
@@ -79,32 +65,15 @@ def get_groq_client():
     )
 
 
-# ==========================================
-# AI ASSISTANT REQUEST MODEL
-# ==========================================
-
 class AssistantChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=1500)
 
-    message: str = Field(
-        min_length=1,
-        max_length=1500
-    )
-
-
-# ==========================================
-# FASTAPI APPLICATION
-# ==========================================
 
 app = FastAPI(
     title="Vyohm AI Content Engine",
     description="AI Atlas India Question Collection Platform",
     version="1.0.0"
 )
-
-
-# ==========================================
-# STATIC FILES AND TEMPLATES
-# ==========================================
 
 app.mount(
     "/static",
@@ -117,28 +86,14 @@ templates = Jinja2Templates(
 )
 
 
-# ==========================================
-# DATABASE INITIALIZATION
-# ==========================================
-
 @app.on_event("startup")
 async def startup_event():
-
     create_table()
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
-    UPLOAD_DIR.mkdir(
-        parents=True,
-        exist_ok=True
-    )
-
-
-# ==========================================
-# XML SITEMAP
-# ==========================================
 
 @app.get("/sitemap.xml", include_in_schema=False)
 def sitemap():
-
     xml_content = f"""<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
@@ -162,18 +117,15 @@ def sitemap():
 
 @app.post("/assistant/chat")
 def assistant_chat(payload: AssistantChatRequest):
-
     user_message = payload.message.strip()
 
     if not user_message:
-
         raise HTTPException(
             status_code=400,
             detail="Please enter a question."
         )
 
     try:
-
         client = get_groq_client()
 
         response = client.chat.completions.create(
@@ -185,7 +137,6 @@ def assistant_chat(payload: AssistantChatRequest):
 You are AI Atlas Assistant for AI Atlas India.
 
 Your main subject areas are:
-
 - WhatsApp Business API
 - WhatsApp chatbots
 - AI chat assistants
@@ -196,7 +147,6 @@ Your main subject areas are:
 - AI tools for Indian businesses
 
 RULES:
-
 1. Answer in simple, clear and helpful English.
 2. Give practical explanations for Indian businesses.
 3. Keep answers concise but useful.
@@ -232,15 +182,12 @@ RULES:
         if not reply or not reply.strip():
             raise ValueError("AI returned an empty response.")
 
-        return {
-            "reply": reply.strip()
-        }
+        return {"reply": reply.strip()}
 
     except HTTPException:
         raise
 
     except Exception as error:
-
         print("AI Assistant Error:", str(error))
 
         raise HTTPException(
@@ -254,7 +201,6 @@ RULES:
 # ==========================================
 
 def delete_uploaded_file(file_path):
-
     if not file_path:
         return
 
@@ -272,7 +218,6 @@ def delete_uploaded_file(file_path):
 # ==========================================
 
 async def save_upload(upload: UploadFile, file_type: str):
-
     if not upload or not upload.filename:
         return None
 
@@ -311,14 +256,13 @@ async def save_upload(upload: UploadFile, file_type: str):
         )
 
     max_size = (
-        MAX_IMAGE_SIZE
-        if file_type == "image"
+        MAX_IMAGE_SIZE if file_type == "image"
         else MAX_PDF_SIZE
     )
 
     file_content = await upload.read(max_size + 1)
 
-    if len(file_content) == 0:
+    if not file_content:
         raise HTTPException(
             status_code=400,
             detail="Uploaded file is empty."
@@ -330,18 +274,14 @@ async def save_upload(upload: UploadFile, file_type: str):
             detail=f"{file_type.capitalize()} file exceeds the size limit."
         )
 
-    # Validate PDF signature
     if file_type == "pdf":
-
         if not file_content.startswith(b"%PDF-"):
             raise HTTPException(
                 status_code=400,
                 detail="Invalid PDF file."
             )
 
-    # Validate image signature
     elif file_type == "image":
-
         valid_signatures = {
             ".jpg": b"\xff\xd8\xff",
             ".jpeg": b"\xff\xd8\xff",
@@ -349,38 +289,29 @@ async def save_upload(upload: UploadFile, file_type: str):
             ".webp": b"RIFF"
         }
 
-        if not file_content.startswith(
-            valid_signatures[extension]
-        ):
+        if not file_content.startswith(valid_signatures[extension]):
             raise HTTPException(
                 status_code=400,
                 detail="Invalid image file."
             )
 
-        if extension == ".webp":
+        if extension == ".webp" and file_content[8:12] != b"WEBP":
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid WebP image."
+            )
 
-            if file_content[8:12] != b"WEBP":
-                raise HTTPException(
-                    status_code=400,
-                    detail="Invalid WebP image."
-                )
-
-    # Save with a randomly generated filename
     safe_filename = f"{uuid.uuid4().hex}{extension}"
-
     file_path = UPLOAD_DIR / safe_filename
 
     try:
-
         with open(file_path, "wb") as file:
             file.write(file_content)
-
-    except OSError:
-
+    except OSError as error:
         raise HTTPException(
             status_code=500,
             detail="Unable to save uploaded file."
-        )
+        ) from error
 
     if os.getenv("VERCEL") == "1":
         return str(file_path)
@@ -394,7 +325,6 @@ async def save_upload(upload: UploadFile, file_type: str):
 
 @app.get("/")
 def home(request: Request):
-
     return templates.TemplateResponse(
         request=request,
         name="index.html",
@@ -408,14 +338,16 @@ def home(request: Request):
 
 @app.get("/questions")
 def questions_page(request: Request):
-
     questions = get_all_questions()
+
+    ai_error_question_id = request.query_params.get("ai_error")
 
     return templates.TemplateResponse(
         request=request,
         name="questions.html",
         context={
-            "questions": questions
+            "questions": questions,
+            "ai_error_question_id": ai_error_question_id
         }
     )
 
@@ -426,7 +358,6 @@ def questions_page(request: Request):
 
 @app.get("/dashboard")
 def admin_dashboard(request: Request):
-
     questions = get_all_questions()
 
     total_questions = len(questions)
@@ -463,14 +394,12 @@ def admin_dashboard(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="dashboard.html",
-        context={
-            "stats": stats
-        }
+        context={"stats": stats}
     )
 
 
 # ==========================================
-# ADD NEW QUESTION
+# ADD QUESTION + IMMEDIATE AI GENERATION
 # ==========================================
 
 @app.post("/questions/add")
@@ -481,7 +410,6 @@ async def add_new_question(
     product_image: UploadFile = File(None),
     bill_pdf: UploadFile = File(None)
 ):
-
     question = question.strip()
     category = category.strip() or "Other"
     source = source.strip() or "Manual"
@@ -498,20 +426,24 @@ async def add_new_question(
             detail="Question must contain at least 5 characters."
         )
 
+    if len(question) > 2000:
+        raise HTTPException(
+            status_code=400,
+            detail="Question is too long."
+        )
+
     image_path = None
     bill_pdf_path = None
+    saved_id = None
 
     try:
-
         if product_image and product_image.filename:
-
             image_path = await save_upload(
                 product_image,
                 "image"
             )
 
         if bill_pdf and bill_pdf.filename:
-
             bill_pdf_path = await save_upload(
                 bill_pdf,
                 "pdf"
@@ -527,39 +459,49 @@ async def add_new_question(
         )
 
         if saved_id is None:
-
             raise HTTPException(
                 status_code=409,
                 detail="This question already exists."
             )
 
     except Exception:
-
-        for uploaded_path in (
-            image_path,
-            bill_pdf_path
-        ):
-
+        for uploaded_path in (image_path, bill_pdf_path):
             try:
                 delete_uploaded_file(uploaded_path)
-
             except OSError:
                 pass
-
         raise
 
     finally:
-
         if product_image:
             await product_image.close()
 
         if bill_pdf:
             await bill_pdf.close()
 
-    return RedirectResponse(
-        url="/questions",
-        status_code=303
-    )
+    # Generate the AI response immediately after saving.
+    # If Groq fails, keep the original question safely saved.
+    try:
+        process_question({
+            "id": saved_id,
+            "question": question,
+            "source": source
+        })
+
+        return RedirectResponse(
+            url=f"/questions#question-{saved_id}",
+            status_code=303
+        )
+
+    except Exception as error:
+        print(
+            f"Immediate AI generation failed for question {saved_id}: {error}"
+        )
+
+        return RedirectResponse(
+            url=f"/questions?ai_error={saved_id}#question-{saved_id}",
+            status_code=303
+        )
 
 
 # ==========================================
@@ -571,9 +513,7 @@ def review_question(
     question_id: int,
     status: str = Form(...)
 ):
-
     if status not in ["approved", "rejected"]:
-
         raise HTTPException(
             status_code=400,
             detail="Invalid review status."
@@ -585,14 +525,13 @@ def review_question(
     )
 
     if not updated:
-
         raise HTTPException(
             status_code=404,
             detail="Question not found."
         )
 
     return RedirectResponse(
-        url="/questions",
+        url=f"/questions#question-{question_id}",
         status_code=303
     )
 
@@ -603,7 +542,6 @@ def review_question(
 
 @app.get("/health")
 def health_check():
-
     return {
         "status": "healthy",
         "application": "Vyohm AI Content Engine"
